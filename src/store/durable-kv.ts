@@ -1,6 +1,6 @@
 // The session engine's state, as opaque bytes in one table.
 import type { HostStoreCallbacks } from "@oxidezap/baileyrs/host"
-import { type AtomicRows, atomicCallbacks } from "@oxidezap/baileyrs/lib/Utils/atomic-store.js"
+import { type AtomicRowView, atomicCallbacks } from "@oxidezap/baileyrs/lib/Utils/atomic-store.js"
 
 import type { SqlDatabase } from "./sql"
 
@@ -66,27 +66,37 @@ export function durableKvStore(storage: SqlDatabase): HostStoreCallbacks & {
   const remove = (store: string, key: string): void => {
     sql.exec("DELETE FROM wa_store WHERE store = ? AND key = ?", store, key)
   }
-  // The bridge's atomic writes (app state patches, trusted-contact tokens) work on rows
-  // keyed by rowKey(store, key). This map reads and writes wa_store directly, so a
-  // change inside transactionSync sees and commits every row in one transaction.
-  class StoreRows extends Map<string, Uint8Array> {
-    override get(row: string): Uint8Array | undefined {
+  const removePrefix = (store: string, prefix: string): number =>
+    sql.exec(`DELETE FROM wa_store WHERE ${IN_STORE_WITH_PREFIX}`, store, prefix, prefix)
+      .rowsWritten
+  // The bridge's atomic writes (app state patches and snapshots, trusted-contact tokens)
+  // work on rows keyed by rowKey(store, key). This view reads and writes wa_store
+  // directly, so a change inside transactionSync sees and commits every row in one
+  // transaction.
+  const rows: AtomicRowView = {
+    get(row) {
       const [store, key] = parseRowKey(row)
       return read(store, key) ?? undefined
-    }
-    override set(row: string, value: Uint8Array): this {
+    },
+    has(row) {
+      const [store, key] = parseRowKey(row)
+      return read(store, key) !== null
+    },
+    set(row, value) {
       const [store, key] = parseRowKey(row)
       put(store, key, value)
-      return this
-    }
-    override delete(row: string): boolean {
+    },
+    delete(row) {
       const [store, key] = parseRowKey(row)
       remove(store, key)
       return true
-    }
+    },
+    deletePrefix(store, prefix) {
+      removePrefix(store, prefix)
+    },
   }
-  const transaction = async (change: (rows: AtomicRows) => void): Promise<void> => {
-    storage.transactionSync(() => change(new StoreRows()))
+  const transaction = async (change: (rows: AtomicRowView) => void): Promise<void> => {
+    storage.transactionSync(() => change(rows))
   }
   const entries = (store: string, prefix = ""): Entry[] =>
     Array.from(
@@ -139,8 +149,7 @@ export function durableKvStore(storage: SqlDatabase): HostStoreCallbacks & {
       return entries(store, prefix)
     },
     async deletePrefix(store, prefix) {
-      return sql.exec(`DELETE FROM wa_store WHERE ${IN_STORE_WITH_PREFIX}`, store, prefix, prefix)
-        .rowsWritten
+      return removePrefix(store, prefix)
     },
 
     clear() {

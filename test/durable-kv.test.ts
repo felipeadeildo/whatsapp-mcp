@@ -25,6 +25,29 @@ describe("session store", () => {
     expect(text(await store.get("meta", "mutation_mac_keys"))).toBe('["regular:b"]')
   })
 
+  test("a snapshot replaces only its own collection's MACs, version and index entries", async () => {
+    const store = durableKvStore(memoryDatabase())
+    await store.commitPatch(
+      "regular",
+      bytes("v1"),
+      [],
+      [
+        ["regular:a", bytes("A")],
+        ["regular:b", bytes("B")],
+      ],
+      true,
+    )
+    await store.commitPatch("regular_low", bytes("w1"), [], [["regular_low:x", bytes("X")]], true)
+    await store.commitSnapshot("regular", bytes("v9"), [["regular:c", bytes("C")]], true)
+
+    expect(text(await store.get("sync_version", "regular"))).toBe("v9")
+    expect(await store.get("mutation_mac", "regular:a")).toBeNull()
+    expect(await store.get("mutation_mac", "regular:b")).toBeNull()
+    expect(text(await store.get("mutation_mac", "regular:c"))).toBe("C")
+    expect(text(await store.get("mutation_mac", "regular_low:x"))).toBe("X")
+    expect(text(await store.get("meta", "mutation_mac_keys"))).toBe('["regular_low:x","regular:c"]')
+  })
+
   test("a failed patch leaves the old state", async () => {
     const store = durableKvStore(memoryDatabase())
     await store.set("meta", "mutation_mac_keys", bytes("not an index"))
