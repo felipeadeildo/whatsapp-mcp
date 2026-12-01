@@ -38,4 +38,4 @@ A receiver that was down for more than about 28 hours misses events. It can read
 
 A webhook keeps at most about 5,000 pending deliveries. The hourly cleanup drops the oldest beyond that, so a dead endpoint cannot grow the database without limit.
 
-The heartbeat and the retries share one alarm. Any new use of the alarm has to go through `scheduleAlarm`.
+The heartbeat and the retries share one alarm. Any new use of the alarm has to go through `tick()` (ADR 0006).

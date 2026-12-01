@@ -144,6 +144,8 @@ function viewFor(status) {
   // Unlinked, the page offers to link again, and to erase an archive that is left.
   const relink = { link: true, erase: Boolean(status.owner) }
   switch (status.state) {
+    // Asleep is linked too, between visits to WhatsApp.
+    case "asleep":
     case "open": {
       const archive = status.archive
       // An account object still on older code sends no history; treat it as not syncing.
