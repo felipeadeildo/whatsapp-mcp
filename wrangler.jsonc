@@ -36,6 +36,9 @@
     // What MCP clients can do with webhooks: "manage", "read" (list only) or "off".
     // The REST API and the pairing page manage them in every mode.
     "WEBHOOK_TOOLS": "manage",
+    // Minutes between visits to WhatsApp to take the messages it held. "0" keeps the
+    // socket open all day, which costs about 330,000 GB-s a month per account.
+    "VISIT_MINUTES": "5",
   },
   "durable_objects": {
     "bindings": [{ "name": "ACCOUNT", "class_name": "WhatsAppAccount" }],

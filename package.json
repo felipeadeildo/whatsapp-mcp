@@ -46,6 +46,9 @@
       },
       "WEBHOOK_TOOLS": {
         "description": "What AI apps can do with webhooks over MCP: `manage` (create, change, delete), `read` (list only) or `off`. The REST API and the pairing page manage them in every mode."
+      },
+      "VISIT_MINUTES": {
+        "description": "Minutes between visits to WhatsApp to take the messages it held, e.g. `5`. `0` keeps the connection open all day, which costs about 330,000 GB-s a month per account."
       }
     }
   }
