@@ -152,7 +152,7 @@ flowchart LR
   account -- "voice messages, images" --> ai["Workers AI<br/>speech to text, vision"]
 ```
 
-Each account lives in its own [Durable Object](https://developers.cloudflare.com/durable-objects/), a small server with its own SQLite database. Inside it runs [baileyrs](https://github.com/oxidezap/baileyrs), a WhatsApp client built on [whatsapp-rust](https://github.com/oxidezap/whatsapp-rust). It connects to WhatsApp every 5 minutes to fetch new messages, and whenever your assistant needs it ([ADR 0006](docs/adr/0006-socket-open-only-while-something-needs-it.md)).
+Each account lives in its own [Durable Object](https://developers.cloudflare.com/durable-objects/), a small server with its own SQLite database. Inside it runs [baileyrs](https://github.com/oxidezap/baileyrs), a WhatsApp client built on [whatsapp-rust](https://github.com/oxidezap/whatsapp-rust). An alarm every 30 seconds keeps it connected, also after deploys.
 
 Your phone sends your recent history when you link, and the archive keeps every message after that, even the ones deleted for everyone, marked as deleted. If WhatsApp unlinks the device, link the same number again and the archive picks up where it stopped. Only **Erase the archive** on the pairing page deletes it ([ADR 0003](docs/adr/0003-archive-outlives-the-link.md)).
 
@@ -170,7 +170,6 @@ The server transcribes a voice message the first time your assistant reads it, a
 | `DESCRIBE_MODEL`      | Variable | `@cf/mistralai/mistral-small-3.1-24b-instruct` (default), `@cf/meta/llama-4-scout-17b-16e-instruct` or `off` |
 | `TRANSCRIBE_LANGUAGE` | Variable | Language of most voice messages, like `pt`. Detected per message if empty                                    |
 | `DESCRIBE_LANGUAGE`   | Variable | Language of image descriptions, like `pt`. English if empty                                                  |
-| `VISIT_MINUTES`       | Variable | Minutes between checks for new messages. `5` if unset, `0` stays connected                                   |
 
 Set them in `wrangler.jsonc`, or with `--var NAME:value` on `wrangler deploy`.
 

@@ -54,7 +54,7 @@ function fakeWhatsApp(
       calls.push("save")
       archivedRaw = fresh
     },
-    socket: async () => socket,
+    socket: () => socket,
   })
   return { media, calls }
 }

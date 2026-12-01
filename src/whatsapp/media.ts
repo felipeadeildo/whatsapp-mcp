@@ -20,9 +20,8 @@ export interface WhatsAppMediaDeps {
   raw(chatJid: string, id: string): Uint8Array | null
   // Keeps the message the phone uploaded again, so the next download uses its new link.
   saveRaw(chatJid: string, id: string, raw: Uint8Array): void
-  // Connects if needed; rejects when WhatsApp cannot be reached, so the error shows at
-  // download time.
-  socket(): Promise<MediaSocket>
+  // Throws when WhatsApp is not connected, so the error shows at download time.
+  socket(): MediaSocket
 }
 
 export interface WhatsAppMedia {
@@ -70,7 +69,7 @@ export function whatsappMedia(deps: WhatsAppMediaDeps): WhatsAppMedia {
       const media = mediaOf(message)
       if (!media) throw new Error("the archived message has no media to download")
       if (media.viewOnce) throw new Error("view-once media is not opened")
-      const bytes = await download(await deps.socket(), message, (fresh) => {
+      const bytes = await download(deps.socket(), message, (fresh) => {
         const encoded = encodeRaw(fresh)
         if (encoded) deps.saveRaw(ref.chatJid, ref.id, encoded)
       })
