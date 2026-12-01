@@ -94,6 +94,8 @@ const GROUP_REFRESH_MS = 6 * 60 * 60 * 1000
 const HISTORY_IDLE_MS = 45_000
 // Set while a number is linked, so reconnects are not reported as new links.
 const LINKED = "linked"
+// When the last visit to WhatsApp started. Outlives hibernation, which forgets memory.
+const LAST_VISIT_AT = "last_visit_at"
 const SECRET_GRACE_MS = 24 * 60 * 60 * 1000
 const PRUNE_EVERY_MS = 60 * 60 * 1000
 // WhatsApp lets the sender edit a message for 15 minutes; later edits reach nobody.
@@ -752,9 +754,15 @@ export class WhatsAppAccount extends DurableObject<Env> {
   private async tick(): Promise<void> {
     const wants = (await this.ctx.storage.get<boolean>(WANTS_CONNECTION)) ?? false
     const linked = this.linked()
+    const now = Date.now()
     const plan = wants
-      ? this.tide.plan(Date.now(), { linked, live: this.webhooks.hasActive() })
-      : { open: false, wakeAt: null }
+      ? this.tide.plan(now, {
+          linked,
+          live: this.webhooks.hasActive(),
+          lastVisitAt: this.ctx.storage.kv.get<number>(LAST_VISIT_AT) ?? null,
+        })
+      : { open: false, visit: false, wakeAt: null }
+    if (plan.visit) this.ctx.storage.kv.put(LAST_VISIT_AT, now)
     if (plan.open) {
       await this.ensureConnected().catch((error: unknown) => {
         this.lastError = errorText(error)

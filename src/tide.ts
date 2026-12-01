@@ -30,18 +30,24 @@ export interface AccountState {
   readonly linked: boolean
   /** A webhook wants events as they happen. */
   readonly live: boolean
+  /**
+   * When the last visit started, or null before the first. Kept by the caller in
+   * storage: a sleeping object hibernates and loses its memory, and one that forgot
+   * would visit on every wake.
+   */
+  readonly lastVisitAt: number | null
 }
 
 export interface Plan {
   readonly open: boolean
+  /** A visit starts now; the caller stores `now` as the new `lastVisitAt`. */
+  readonly visit: boolean
   /** When to plan again, or null when nothing is due. */
   readonly wakeAt: number | null
 }
 
 export class Tide {
   private readonly leases = new Map<Lease, number>()
-  // A new object visits at once: it may have been asleep, evicted or redeployed.
-  private lastVisitAt = Number.NEGATIVE_INFINITY
 
   constructor(private readonly options: TideOptions) {}
 
@@ -62,11 +68,11 @@ export class Tide {
     const { visitEveryMs, heartbeatMs, visitMaxMs } = this.options
     const live = account.linked && (account.live || visitEveryMs === 0)
     // Counted from the start, so a visit that never catches up waits its turn too.
-    if (account.linked && !live && now - this.lastVisitAt >= visitEveryMs) {
-      this.lastVisitAt = now
-      this.hold("visit", now + visitMaxMs)
-    }
-    if (live || this.leases.size > 0) return { open: true, wakeAt: now + heartbeatMs }
-    return { open: false, wakeAt: account.linked ? this.lastVisitAt + visitEveryMs : null }
+    const lastVisitAt = account.lastVisitAt ?? Number.NEGATIVE_INFINITY
+    const visit = account.linked && !live && now - lastVisitAt >= visitEveryMs
+    if (visit) this.hold("visit", now + visitMaxMs)
+    if (live || this.leases.size > 0) return { open: true, visit, wakeAt: now + heartbeatMs }
+    const wakeAt = account.linked ? lastVisitAt + visitEveryMs : null
+    return { open: false, visit, wakeAt }
   }
 }
