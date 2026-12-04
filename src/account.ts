@@ -1091,8 +1091,11 @@ export class WhatsAppAccount extends DurableObject<Env> {
     }
   }
 
-  // An explicit presence also stops the engine's automatic "available" announcements.
-  // A socket closed in the meantime, as at the end of a visit, is left alone.
+  // The engine keeps announcing "available" on its own: the bridge does not expose its
+  // manual presence policy. On a reconnect the announcement comes just before `open`, so
+  // the first update follows it; on a first link it follows the push name sync, which the
+  // second covers when it lands within the wait. A socket closed in the meantime, as at
+  // the end of a visit, is left alone.
   private async stayUnavailable(socket: Socket): Promise<void> {
     const unavailable = async () => {
       if (this.socket !== socket) return
