@@ -76,11 +76,12 @@ export type MessageEvent =
     }
   | { readonly type: "ignored" }
 
-// The enum objects live in the protobuf runtime, which this module does not load.
-type ProtocolType = proto.Message.ProtocolMessage.Type
-const PROTOCOL_REVOKE: ProtocolType = 0
-const PROTOCOL_MESSAGE_EDIT: ProtocolType = 14
-const STUB_REVOKE: proto.WebMessageInfo.StubType = 1
+// The enum objects live in the protobuf runtime, which this module does not load,
+// so these are their numbers: ProtocolMessage.Type REVOKE and MESSAGE_EDIT, and
+// WebMessageInfo.StubType REVOKE.
+const PROTOCOL_REVOKE = 0
+const PROTOCOL_MESSAGE_EDIT = 14
+const STUB_REVOKE = 1
 
 type ProtoNumber = number | { toNumber(): number } | null | undefined
 
@@ -341,7 +342,8 @@ function contentType(content: proto.IMessage): string | null {
 export function interpretUpdate(update: WAMessageUpdate): MessageEvent {
   const { id, remoteJid } = update.key
   if (!id || !remoteJid) return { type: "ignored" }
-  if (update.update.messageStubType === STUB_REVOKE) return { type: "revoke", remoteJid, id }
+  const stub: number | null | undefined = update.update.messageStubType
+  if (stub === STUB_REVOKE) return { type: "revoke", remoteJid, id }
   const content = normalizeMessageContent(update.update.message)
   const edited = content?.editedMessage?.message ?? content?.protocolMessage?.editedMessage
   const text = edited ? bodyOf(normalizeMessageContent(edited) ?? {})?.text : null
@@ -384,8 +386,9 @@ export function interpret(raw: WAMessage): MessageEvent {
   if (protocol) {
     const targetId = protocol.key?.id
     if (!targetId) return { type: "ignored" }
-    if (protocol.type === PROTOCOL_REVOKE) return { type: "revoke", remoteJid, id: targetId }
-    if (protocol.type === PROTOCOL_MESSAGE_EDIT && protocol.editedMessage) {
+    const kind: number | null | undefined = protocol.type
+    if (kind === PROTOCOL_REVOKE) return { type: "revoke", remoteJid, id: targetId }
+    if (kind === PROTOCOL_MESSAGE_EDIT && protocol.editedMessage) {
       const edited = bodyOf(normalizeMessageContent(protocol.editedMessage) ?? {})
       if (edited?.text) return { type: "edit", remoteJid, id: targetId, text: edited.text }
     }
