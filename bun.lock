@@ -7,7 +7,7 @@
       "dependencies": {
         "@cloudflare/workers-oauth-provider": "^1.4.0",
         "@modelcontextprotocol/server": "2.4.0",
-        "@oxidezap/baileyrs": "^0.4.0",
+        "@oxidezap/baileyrs": "https://pkg.pr.new/@oxidezap/baileyrs@651f2ba",
         "agents": "0.34.1",
         "uqr": "^0.1.3",
         "zod": "^4.6.7",
@@ -284,9 +284,9 @@
 
     "@oxfmt/binding-win32-x64-msvc": ["@oxfmt/binding-win32-x64-msvc@0.81.0", "", { "os": "win32", "cpu": "x64" }, "sha512-fAGnOILTfcJfgVasE/T3FuxBqSsoXtaQxmpuFvxmIRqW5AyA8nWsAJbrB3SCP8C8WyMLfz9agHhHGFtb50Otsw=="],
 
-    "@oxidezap/baileyrs": ["@oxidezap/baileyrs@0.4.0", "", { "dependencies": { "@oxidezap/whatsapp-rust-bridge": "0.27.1", "events": "^3.3.0", "fs-native-extensions": "1.5.4", "long": "^5.3.2" }, "peerDependencies": { "@hapi/boom": "^9.1.0 || ^10.0.0", "audio-decode": "^2.1.3", "jimp": "^1.6.0", "link-preview-js": "^3.0.0", "music-metadata": "^12.2.2", "pino": "^9.0.0 || ^10.0.0", "sharp": "*" }, "optionalPeers": ["@hapi/boom", "audio-decode", "jimp", "link-preview-js", "music-metadata", "pino", "sharp"] }, "sha512-h4TRVcw34qXmVpKDkE1HCRRpgkbhdGvkkdf/tOyeuW3Hva3uCPyKGGxL+6Ns2X0UZwgKKSuG7TRe28tcEpOlUw=="],
+    "@oxidezap/baileyrs": ["@oxidezap/baileyrs@https://pkg.pr.new/@oxidezap/baileyrs@651f2ba", { "dependencies": { "@oxidezap/whatsapp-rust-bridge": "0.28.0", "events": "^3.3.0", "fs-native-extensions": "1.5.5", "long": "^5.3.2" }, "peerDependencies": { "@hapi/boom": "^9.1.0 || ^10.0.0", "audio-decode": "^2.1.3", "jimp": "^1.6.0", "link-preview-js": "^3.0.0", "music-metadata": "^12.2.2", "pino": "^9.0.0 || ^10.0.0", "sharp": "*" }, "optionalPeers": ["@hapi/boom", "audio-decode", "jimp", "link-preview-js", "music-metadata", "pino", "sharp"], "hasInstallScript": true }, "sha512-oeRerZPIX1JvpncEVHh0lM0Ec3T0N/uGyIlEP/HhSyhRfdb9dpkzNvCVqO1eznpCaZwu3ri2/dWX47sYl2ZB1Q=="],
 
-    "@oxidezap/whatsapp-rust-bridge": ["@oxidezap/whatsapp-rust-bridge@0.27.1", "", { "dependencies": { "@bufbuild/protobuf": "^2.16.0" } }, "sha512-zUt41/uIblPqI4uV/ER4jJ27OITpiDhTpR8l4lXoS/ha/t5EzBqJ9FCHtNtpRT33vJBMcVaYEaNUhYqPr2rECQ=="],
+    "@oxidezap/whatsapp-rust-bridge": ["@oxidezap/whatsapp-rust-bridge@0.28.0", "", { "dependencies": { "@bufbuild/protobuf": "^2.16.0" } }, "sha512-VE3BNCsAXCQ7tgZxviiMVFaT9fFYswAjqU3h2BmCBmi0Ybog9VJcOmxCt35RYE/epwA5RWs57SMNYBbYhaeiHw=="],
 
     "@oxlint-tsgolint/darwin-arm64": ["@oxlint-tsgolint/darwin-arm64@7.0.2009", "", { "os": "darwin", "cpu": "arm64" }, "sha512-yPUFODKwEHNvSI54M6samyEAkjwe+Tt+MgPy5k6f2tojZ1YIEufwubkY7B8Ry2EJ3uOBGwO+lrHTfd3d3/LNeg=="],
 
@@ -530,7 +530,7 @@
 
     "formdata-node": ["formdata-node@4.4.1", "", { "dependencies": { "node-domexception": "1.0.0", "web-streams-polyfill": "4.0.0-beta.3" } }, "sha512-0iirZp3uVDjVGt9p49aTaqjk84TrglENEDuqfdlZQ1roC9CWlPk6Avf8EEnZNcAqPonwkG35x4n3ww/1THYAeQ=="],
 
-    "fs-native-extensions": ["fs-native-extensions@1.5.4", "", { "dependencies": { "require-addon": "^1.1.0", "which-runtime": "^1.2.0" } }, "sha512-gi8YE7K0ONKOfOWJaPhWFHkmFndUB8BPagq4B2uEZipkQ4QrLFI5k6GSwH/GFggWxPXxQn5IY6EgHa/tyaBjbw=="],
+    "fs-native-extensions": ["fs-native-extensions@1.5.5", "", { "dependencies": { "require-addon": "^1.1.0", "which-runtime": "^1.2.0" } }, "sha512-4NuXnoXHdw6IeYb+5czkX23Jb9nZWZJ5+pvA3ixJtQ7EPrZUSRT4rk5UYkpDYtXiQNzC6mFOpLoJ6bT+I8K5cw=="],
 
     "fsevents": ["fsevents@2.3.3", "", { "os": "darwin" }, "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw=="],
 
