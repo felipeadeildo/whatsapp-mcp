@@ -20,7 +20,12 @@ import { isoTime } from "../webhooks/events"
 export interface ApiAccount {
   me(): Me
   send(request: SendRequest): Promise<SendResult>
-  editMessage(chatJid: string, messageId: string, text: string): Promise<string>
+  editMessage(
+    chatJid: string,
+    messageId: string,
+    text: string,
+    mentions?: readonly string[],
+  ): Promise<string>
   deleteMessage(chatJid: string, messageId: string): Promise<void>
   readMessage(chatJid: string, id: string, transcribeVoice: boolean): Promise<MessageData | null>
   readMessages(query: MessageQuery, transcribeVoice: boolean): Promise<MessagesData>
@@ -55,7 +60,10 @@ const SendBody = z.object({
   idempotency_key: z.string().min(1).max(200).optional(),
 })
 
-const EditBody = z.object({ text: z.string().min(1).max(65_536) })
+const EditBody = z.object({
+  text: z.string().min(1).max(65_536),
+  mentions: z.array(z.string().min(1)).max(256).optional(),
+})
 
 const PresenceBody = z.object({ state: z.enum(["typing", "recording", "paused"]) })
 
@@ -199,7 +207,7 @@ async function editMessage(
   request: Request,
 ): Promise<Response> {
   const body = await parseBody(request, EditBody)
-  const jid = await account.editMessage(chat, id, body.text)
+  const jid = await account.editMessage(chat, id, body.text, body.mentions)
   return Response.json({ chat_jid: jid, id })
 }
 

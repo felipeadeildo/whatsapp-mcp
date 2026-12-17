@@ -127,7 +127,21 @@ describe("REST API", () => {
     })
     expect(response.status).toBe(200)
     expect(await jsonOf(response)).toEqual({ chat_jid: GROUP, id: "SENT" })
-    expect(argsOf(calls, "editMessage")).toEqual([GROUP, "SENT", "pronto"])
+    expect(argsOf(calls, "editMessage")).toEqual([GROUP, "SENT", "pronto", undefined])
+  })
+
+  test("edits with mentions", async () => {
+    const { account, calls } = fakeAccount()
+    await call(account, "PATCH", `/messages/${encodeURIComponent(GROUP)}/SENT`, {
+      text: "@5511999999999 pronto",
+      mentions: ["+5511999999999"],
+    })
+    expect(argsOf(calls, "editMessage")).toEqual([
+      GROUP,
+      "SENT",
+      "@5511999999999 pronto",
+      ["+5511999999999"],
+    ])
   })
 
   test("marks one message as read", async () => {

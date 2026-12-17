@@ -184,7 +184,7 @@ describe("messages", () => {
   test("an edit replaces the searchable text and survives a redelivery of the original", () => {
     const archive = new Archive(memoryDatabase())
     archive.saveMessages([message({ chatJid: LID, id: "A", text: "reunião às 10" })])
-    archive.applyEdit(LID, "A", "reunião às 11")
+    archive.applyEdit(LID, "A", "reunião às 11", [])
     archive.saveMessages([message({ chatJid: LID, id: "A", text: "reunião às 10" })])
     expect(archive.getMessage(LID, "A")).toMatchObject({ text: "reunião às 11", edited: true })
     expect(archive.searchMessages({ query: "11", limit: 10 })).toHaveLength(1)
@@ -249,6 +249,18 @@ describe("messages", () => {
     expect(archive.getMessage("1@g.us", "A")?.mentions).toEqual([
       { user: "5511999999999", jid: LID, name: "Ada", phone: "+5511999999999" },
     ])
+  })
+
+  test("an edit replaces the mentions, and one that only drops them is news", () => {
+    const archive = new Archive(memoryDatabase())
+    archive.saveMessages([
+      message({ chatJid: "1@g.us", id: "A", text: "oi @123456789", mentions: [LID] }),
+    ])
+    expect(archive.applyEdit("1@g.us", "A", "oi @123456789", [])).toBe(true)
+    expect(archive.getMessage("1@g.us", "A")?.mentions).toEqual([])
+    expect(archive.applyEdit("1@g.us", "A", "oi @123456789", [])).toBe(false)
+    expect(archive.applyEdit("1@g.us", "A", "oi @123456789", [LID])).toBe(true)
+    expect(archive.getMessage("1@g.us", "A")?.mentions.map((mention) => mention.jid)).toEqual([LID])
   })
 })
 

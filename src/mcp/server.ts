@@ -9,6 +9,7 @@ import { formatLocal, parseLocal } from "../time"
 import type { ReadMessage } from "../transcribe"
 import type { MediaView } from "../view-media"
 import type { WebhookTools } from "../webhooks/config"
+import { mentionPattern } from "../whatsapp/mentions"
 import { registerWebhookTools, WEBHOOK_INSTRUCTIONS } from "./webhook-tools"
 
 type Account = DurableObjectStub<WhatsAppAccount>
@@ -34,12 +35,14 @@ function withoutNulls<V>(record: Record<string, V | null>): Record<string, V> {
   return out
 }
 
-// The WhatsApp app shows `@<number>` mentions as `@<name>`.
+// The WhatsApp app shows `@<number>` as `@<name>` only for a JID the message mentions.
+// It shows any other `@<number>` as written, and so does this text.
 function withMentionNames(text: string, mentions: ArchivedMessage["mentions"]): string {
   let out = text
   for (const mention of mentions) {
     // A WhatsApp username already starts with `@`.
-    if (mention.name) out = out.replaceAll(`@${mention.user}`, `@${mention.name.replace(/^@/, "")}`)
+    const name = mention.name?.replace(/^@/, "")
+    if (name) out = out.replace(mentionPattern(mention.user), () => `@${name}`)
   }
   return out
 }
@@ -57,6 +60,12 @@ function presentMessage(
   if (message.kind !== "text") out.kind = message.kind
   if (message.forwarded) out.forwarded = true
   if (message.text) out.text = withMentionNames(message.text, message.mentions)
+  // What the message mentions, to pass again to `edit_message`.
+  if (message.mentions.length > 0) {
+    out.mentions = message.mentions.map((mention) =>
+      withoutNulls({ jid: mention.jid, name: mention.name }),
+    )
+  }
   if (message.media) {
     const { mimetype, fileName, bytes, seconds } = message.media
     out.media = withoutNulls({ mimetype, fileName, bytes, seconds })
@@ -437,8 +446,19 @@ export function createServer(account: Account, options: ServerOptions): McpServe
     {
       title: "Edit a message",
       description:
-        "Replaces the text of a message this account sent. WhatsApp only allows it for about 15 minutes after sending.",
-      inputSchema: z.object({ chat, message_id: messageId, text: z.string().min(1).max(65_536) }),
+        "Replaces the text of a message this account sent. WhatsApp only allows it for about 15 minutes after sending. A mention of the original stays if the new text still writes its @<number>. `get_messages` lists a message's mentions in `mentions`. Pass `mentions` to add others.",
+      inputSchema: z.object({
+        chat,
+        message_id: messageId,
+        text: z.string().min(1).max(65_536),
+        mentions: z
+          .array(z.string().min(1))
+          .max(50)
+          .optional()
+          .describe(
+            "JIDs or numbers to @mention besides the kept ones. Also write @<number> in the text",
+          ),
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -447,7 +467,7 @@ export function createServer(account: Account, options: ServerOptions): McpServe
       },
     },
     async (input) => {
-      await account.editMessage(input.chat, input.message_id, input.text)
+      await account.editMessage(input.chat, input.message_id, input.text, input.mentions)
       return json({ ok: true })
     },
   )

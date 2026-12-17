@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { mentionJid, mentionText } from "../src/whatsapp/mentions"
+import { mentionJid, mentionText, writes } from "../src/whatsapp/mentions"
 
 const PN = "5511999999999@s.whatsapp.net"
 const LID = "123456789@lid"
@@ -23,5 +23,11 @@ describe("mentions", () => {
   test("a longer number that starts with the phone is left alone", () => {
     const targets = [{ jid: LID, known: [PN] }]
     expect(mentionText("@55119999999990", targets)).toBe("@55119999999990")
+  })
+
+  test("a text writes @<user> only as the whole number", () => {
+    expect(writes("oi @123456789, tudo bem?", "123456789")).toBe(true)
+    expect(writes("oi @1234567890", "123456789")).toBe(false)
+    expect(writes("oi 123456789", "123456789")).toBe(false)
   })
 })

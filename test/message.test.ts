@@ -193,7 +193,26 @@ describe("interpret", () => {
           },
         }),
       ),
-    ).toEqual({ type: "edit", remoteJid: CHAT, id: "OLD", text: "novo" })
+    ).toEqual({ type: "edit", remoteJid: CHAT, id: "OLD", text: "novo", mentions: [] })
+  })
+
+  test("an edit carries the mentions of the new text", () => {
+    expect(
+      interpret(
+        raw({
+          protocolMessage: {
+            type: 14,
+            key: { id: "OLD" },
+            editedMessage: {
+              extendedTextMessage: {
+                text: "@42 oi",
+                contextInfo: { mentionedJid: ["42@lid"] },
+              },
+            },
+          },
+        }),
+      ),
+    ).toEqual({ type: "edit", remoteJid: CHAT, id: "OLD", text: "@42 oi", mentions: ["42@lid"] })
   })
 
   test("poll votes and messages without content are ignored", () => {

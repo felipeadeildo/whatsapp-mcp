@@ -62,6 +62,8 @@ export type MessageEvent =
       readonly remoteJid: string
       readonly id: string
       readonly text: string
+      // An edit replaces the whole message, mentions included.
+      readonly mentions: readonly string[]
     }
   | { readonly type: "revoke"; readonly remoteJid: string; readonly id: string }
   | {
@@ -346,8 +348,14 @@ export function interpretUpdate(update: WAMessageUpdate): MessageEvent {
   if (stub === STUB_REVOKE) return { type: "revoke", remoteJid, id }
   const content = normalizeMessageContent(update.update.message)
   const edited = content?.editedMessage?.message ?? content?.protocolMessage?.editedMessage
-  const text = edited ? bodyOf(normalizeMessageContent(edited) ?? {})?.text : null
-  return text ? { type: "edit", remoteJid, id, text } : { type: "ignored" }
+  return (edited && editEvent(remoteJid, id, edited)) ?? { type: "ignored" }
+}
+
+function editEvent(remoteJid: string, id: string, edited: proto.IMessage): MessageEvent | null {
+  const rendered = bodyOf(normalizeMessageContent(edited) ?? {})
+  if (!rendered?.text) return null
+  const mentions = rendered.context?.mentionedJid ?? []
+  return { type: "edit", remoteJid, id, text: rendered.text, mentions }
 }
 
 export function reactionEvent(
@@ -389,8 +397,7 @@ export function interpret(raw: WAMessage): MessageEvent {
     const kind: number | null | undefined = protocol.type
     if (kind === PROTOCOL_REVOKE) return { type: "revoke", remoteJid, id: targetId }
     if (kind === PROTOCOL_MESSAGE_EDIT && protocol.editedMessage) {
-      const edited = bodyOf(normalizeMessageContent(protocol.editedMessage) ?? {})
-      if (edited?.text) return { type: "edit", remoteJid, id: targetId, text: edited.text }
+      return editEvent(remoteJid, targetId, protocol.editedMessage) ?? { type: "ignored" }
     }
     return { type: "ignored" }
   }

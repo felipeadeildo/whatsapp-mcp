@@ -615,16 +615,22 @@ export class Archive {
     })
   }
 
-  // True when the text changed, so the echo of an edit already applied is not news.
-  applyEdit(chatJid: string, id: string, text: string): boolean {
+  // True when the text or the mentions changed, so the echo of an edit already applied
+  // is not news. An edit replaces the mentions too, since `@<user>` becomes a name only
+  // when the message mentions the JID.
+  applyEdit(chatJid: string, id: string, text: string, mentions: readonly string[]): boolean {
+    const mentioned = mentions.length > 0 ? JSON.stringify(mentions) : null
     return (
       this.sql.exec(
-        `UPDATE messages SET text = ?, edited = 1
-         WHERE chat_jid = ? AND id = ? AND (edited = 0 OR text IS NOT ?)`,
+        `UPDATE messages SET text = ?, mentions = ?, edited = 1
+         WHERE chat_jid = ? AND id = ?
+           AND (edited = 0 OR text IS NOT ? OR mentions IS NOT ?)`,
         text,
+        mentioned,
         chatJid,
         id,
         text,
+        mentioned,
       ).rowsWritten > 0
     )
   }

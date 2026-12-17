@@ -124,7 +124,7 @@ Want a bot in your group chat? It gets every message through a [webhook](#webhoo
 | `GET /me`                          | The linked number, by phone and by LID                                   |
 | `POST /messages`                   | Sends `text` `to` a chat, with `reply_to`, `mentions`, `idempotency_key` |
 | `GET /messages/:chat/:id`          | One message                                                              |
-| `PATCH /messages/:chat/:id`        | Edits your message, up to 15 minutes after sending                       |
+| `PATCH /messages/:chat/:id`        | Edits your `text`, with `mentions`, up to 15 minutes after sending       |
 | `DELETE /messages/:chat/:id`       | Deletes your message for everyone                                        |
 | `POST /messages/:chat/:id/read`    | Marks one received message as read                                       |
 | `PUT /messages/:chat/:id/reaction` | Reacts with `emoji`; an empty one takes your reaction away               |
@@ -135,7 +135,7 @@ Want a bot in your group chat? It gets every message through a [webhook](#webhoo
 | `POST /chats/:chat/read`           | Marks the chat as read                                                   |
 | `GET /groups/:jid`                 | A group and its members, with their phone numbers                        |
 
-Each webhook message says whether it mentions you (`mentions_me`) or replies to you (`reply_to_me`), so your bot knows when to answer. To mention someone back, list their number in `mentions` and write `@<number>` in the text, and the server makes it a link in any group. Errors come as `{"error", "code"}`, and [ADR 0005](docs/adr/0005-rest-api-for-bots.md) explains the choices.
+Each webhook message says whether it mentions you (`mentions_me`) or replies to you (`reply_to_me`), so your bot knows when to answer. To mention someone back, list their number in `mentions` and write `@<number>` in the text, and the server makes it a link in any group. An edit keeps the original's mentions that its text still writes, and `mentions` adds others. Errors come as `{"error", "code"}`, and [ADR 0005](docs/adr/0005-rest-api-for-bots.md) explains the choices.
 
 ## How it works
 
