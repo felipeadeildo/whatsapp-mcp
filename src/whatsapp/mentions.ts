@@ -31,6 +31,16 @@ export function mentionText(text: string, targets: readonly MentionTarget[]): st
   return out
 }
 
+/** Matches `@<user>`, but not `@<user>` followed by more digits. */
+export function mentionPattern(user: string): RegExp {
+  return new RegExp(`@${escape(user)}(?!\\d)`, "g")
+}
+
+/** True when `text` writes `@<user>`. */
+export function writes(text: string, user: string): boolean {
+  return mentionPattern(user).test(text)
+}
+
 /** The JID to mention someone by: their LID in a group addressed by LID, else their phone JID. */
 export function mentionJid(
   person: { readonly lid: string | null; readonly pn: string | null; readonly jid: string },

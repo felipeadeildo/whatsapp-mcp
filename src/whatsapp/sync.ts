@@ -166,7 +166,10 @@ class Ingest {
       const chatJid = this.canonical(event.remoteJid)
       if (!chatJid) continue
       const { id } = event
-      if (event.type === "edit" && this.archive.applyEdit(chatJid, id, event.text)) {
+      if (
+        event.type === "edit" &&
+        this.archive.applyEdit(chatJid, id, event.text, event.mentions)
+      ) {
         applied.push({ type: "edit", chatJid, id })
       }
       if (event.type === "revoke" && this.archive.applyRevoke(chatJid, id)) {

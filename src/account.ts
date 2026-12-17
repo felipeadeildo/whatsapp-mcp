@@ -40,7 +40,7 @@ import { waWebVersion } from "./wa-version"
 import { type ContactName, removeContact, resolveAddress, saveContact } from "./whatsapp/contacts"
 import { whatsappMedia } from "./whatsapp/media"
 import { decodeRaw, type KeyedMessage } from "./whatsapp/raw"
-import { type MentionTarget, mentionJid, mentionText } from "./whatsapp/mentions"
+import { type MentionTarget, mentionJid, mentionText, userOf, writes } from "./whatsapp/mentions"
 import { makeSocket, type Socket } from "./whatsapp/socket"
 import { type ArchiveChange, refreshGroupNames, syncArchive } from "./whatsapp/sync"
 import { type Attempt, drain, post } from "./webhooks/deliver"
@@ -479,8 +479,17 @@ export class WhatsAppAccount extends DurableObject<Env> {
     }
   }
 
-  /** Returns the chat's JID, resolved from a phone number if one was given. */
-  async editMessage(chatJid: string, messageId: string, text: string): Promise<string> {
+  /**
+   * Returns the chat's JID, resolved from a phone number if one was given. An edit
+   * replaces the whole message, mentions included. So the edit sends `mentions` and
+   * each mention of the original that the new text still writes as `@<user>`.
+   */
+  async editMessage(
+    chatJid: string,
+    messageId: string,
+    text: string,
+    mentions: readonly string[] = [],
+  ): Promise<string> {
     const socket = await this.connected()
     const jid = this.resolveChat(chatJid)
     const { key } = this.rawMessage(jid, messageId)
@@ -491,8 +500,8 @@ export class WhatsAppAccount extends DurableObject<Env> {
         "only messages sent by this account can be edited",
       )
     }
-    const sentAt = this.archive.getMessage(jid, messageId)?.sentAt ?? 0
-    const age = Math.floor(Date.now() / 1000) - sentAt
+    const original = this.archive.getMessage(jid, messageId)
+    const age = Math.floor(Date.now() / 1000) - (original?.sentAt ?? 0)
     if (age > EDIT_WINDOW_SECONDS) {
       throw new RequestError(
         409,
@@ -500,8 +509,17 @@ export class WhatsAppAccount extends DurableObject<Env> {
         `WhatsApp allows edits for ${EDIT_WINDOW_SECONDS / 60} minutes; message ${messageId} was sent ${Math.floor(age / 60)} minutes ago`,
       )
     }
-    await socket.sendMessage(jid, { text, edit: key })
-    if (this.archive.applyEdit(jid, messageId, text)) {
+    const added = await this.mentionTargets(jid, mentions)
+    const previous = await this.mentionTargets(
+      jid,
+      (original?.mentions ?? []).map((mention) => mention.jid),
+    )
+    const edited = mentionText(text, [...added, ...previous])
+    // A previous mention stays only where the new text still writes it.
+    const kept = previous.filter((target) => writes(edited, userOf(target.jid)))
+    const mentioned = [...new Set([...added, ...kept].map((target) => target.jid))]
+    await socket.sendMessage(jid, { text: edited, edit: key, mentions: mentioned })
+    if (this.archive.applyEdit(jid, messageId, edited, mentioned)) {
       this.publish([{ type: "edit", chatJid: jid, id: messageId }])
     }
     return jid
